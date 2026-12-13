@@ -1,4 +1,4 @@
-// Package astisworkload is a self-contained RFC-020 workload-secret client.
+// Package astisworkload is a self-contained ASTIS Workload Secrets client.
 //
 // It decrypts an ASTIS sealed secret from inside a Kubernetes pod, targeting the same
 // ASTIS:v2 wire contract as the Python/Java examples (verified by a cross-language
@@ -35,8 +35,8 @@ const (
 	saTokenPath = "/var/run/secrets/astis-audience/token"
 )
 
-// Client performs the RFC-020 unwrap flow. One workload session (DPoP + KEM keypair) is
-// established per pod and reused for every secret — RFC-020 pins a single credential per
+// Client performs the workload unwrap flow. One workload session (DPoP + KEM keypair) is
+// established per pod and reused for every secret — the key service pins a single credential per
 // pod UID, so a second session/init would be rejected.
 type Client struct {
 	apiURL  string
@@ -50,7 +50,7 @@ type Client struct {
 }
 
 // FromKubernetes builds a Client from in-pod mounts: the bound API key and the projected
-// SA token. The client declares NO identity (RFC-020 §12.2) — the gateway resolves
+// SA token. The client declares NO identity — the gateway resolves
 // cluster from the API-key binding and namespace/serviceaccount/pod from the verified
 // SA JWT.
 func FromKubernetes(apiURL string) (*Client, error) {
@@ -130,7 +130,7 @@ func (c *Client) ensureSession() error {
 }
 
 func (c *Client) sessionInit(sigPubB64, kemPubB64 string) (string, error) {
-	// RFC-020 §12.2: the client declares NO identity — send only the ephemeral pubkeys.
+	// The client declares NO identity — send only the ephemeral pubkeys.
 	body := map[string]string{
 		"podPubkey":    sigPubB64,
 		"podKemPubkey": kemPubB64,

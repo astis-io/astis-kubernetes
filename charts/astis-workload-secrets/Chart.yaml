@@ -1,7 +1,7 @@
 apiVersion: v2
 name: astis-workload-secrets
 description: >-
-  Deploy a workload wired for ASTIS Workload Secrets (RFC-020): the pod decrypts
+  Deploy a workload wired for ASTIS Workload Secrets: the pod decrypts
   its sealed secrets in RAM after workload attestation; everything stored in the
   cluster stays ciphertext. Templates the same wiring as the pod-workload-secret
   example in this repository.

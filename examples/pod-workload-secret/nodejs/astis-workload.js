@@ -1,4 +1,4 @@
-// Self-contained RFC-020 workload-secret client for Node.js.
+// Self-contained ASTIS Workload Secrets client for Node.js.
 //
 // Decrypts an ASTIS sealed secret from inside a Kubernetes pod, targeting the same
 // ASTIS:v2 wire contract as the Python/Java/Go examples (verified by a cross-language
@@ -106,7 +106,7 @@ export class WorkloadClient {
     return aesGcmDecrypt(env, dek);
   }
 
-  // RFC-020 pins one credential per pod UID, so establish the session once and reuse it.
+  // One credential is pinned per pod UID, so establish the session once and reuse it.
   async _ensureSession() {
     if (this._session) return;
     const sig = crypto.generateKeyPairSync("ed25519");
@@ -119,7 +119,7 @@ export class WorkloadClient {
   }
 
   async _sessionInit(sigPubB64, kemPubB64) {
-    // RFC-020 §12.2: the client declares NO identity — send only the ephemeral pubkeys.
+    // The client declares NO identity — send only the ephemeral pubkeys.
     const body = { podPubkey: sigPubB64, podKemPubkey: kemPubB64 };
     const { status, json } = await this._post("/v1/workload/session/init",
       Buffer.from(JSON.stringify(body)),
@@ -163,7 +163,7 @@ export class WorkloadClient {
 
 /**
  * Build a client from in-pod mounts: the bound API key + projected SA token.
- * The client declares NO identity (RFC-020 §12.2) — the gateway resolves cluster from
+ * The client declares NO identity — the gateway resolves cluster from
  * the API-key binding and namespace/serviceaccount/pod from the verified SA JWT.
  */
 export function fromKubernetes(apiUrl) {

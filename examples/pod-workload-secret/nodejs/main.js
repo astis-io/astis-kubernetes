@@ -21,9 +21,9 @@ const sha256Prefix = (buf) => crypto.createHash("sha256").update(buf).digest("he
 
 async function main() {
   const apiUrl = env("ASTIS_API_URL", "https://api.astis.io");
-  // No declared identity (RFC-020 §12.2): the gateway derives it from the API-key
+  // No declared identity: the gateway derives it from the API-key
   // binding + the verified SA JWT read from the standard pod mounts.
-  console.log(`[astis] RFC-020 workload-secret (Node.js) — api=${apiUrl}`);
+  console.log(`[astis] ASTIS Workload Secrets (Node.js) — api=${apiUrl}`);
 
   const client = fromKubernetes(apiUrl);
 

@@ -3,7 +3,7 @@ server:
 
 astis:
   api-url: ${ASTIS_API_URL:https://api.astis.io}
-  # No declared identity (RFC-020 §12.2): the binding lives on the API key; the
+  # No declared identity: the binding lives on the API key; the
   # gateway derives namespace/serviceaccount/pod from the verified SA JWT.
   secrets:
     enabled: ${ASTIS_SECRETS_ENABLED:true}

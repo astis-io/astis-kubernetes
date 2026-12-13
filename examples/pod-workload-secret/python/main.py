@@ -9,7 +9,7 @@ construct the client, open the secret, use it, drop the reference:
     ...                      # open your DB connection
     del db_password          # keep plaintext lifetime short
 
-The client declares NO identity (RFC-020 §12.2): the gateway derives cluster from
+The client declares NO identity: the gateway derives cluster from
 the API-key binding and namespace/serviceaccount/pod from the verified SA JWT.
 
 The secret only ever exists in this pod's RAM; the ASTIS edge sees HPKE-sealed
@@ -26,7 +26,7 @@ import sys
 from astis_workload import WorkloadConfig, WorkloadSecretClient, WorkloadSecretError
 
 # The bound API key + projected SA token are read from the standard k8s mounts; the
-# client declares no identity (RFC-020 §12.2) — the binding lives on the API key.
+# client declares no identity — the binding lives on the API key.
 API_URL = os.environ.get("ASTIS_API_URL", "https://api.astis.io")
 
 # Printing the decrypted secret is OFF by default and fail-closed. It is honored
@@ -53,7 +53,7 @@ def plaintext_print_allowed(astis_env: str, print_flag: bool) -> bool:
 
 
 def main() -> int:
-    log("ASTIS Workload Secret Layer", "RFC-020 zero-knowledge pod boot")
+    log("ASTIS Workload Secrets", "zero-knowledge pod boot")
     log("api", API_URL)
 
     client = WorkloadSecretClient(WorkloadConfig(api_url=API_URL))

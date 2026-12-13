@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "RFC-020 workload-secret pod client (Node.js) — decrypt DB creds from ASTIS, connect to Postgres",
+  "description": "ASTIS Workload Secrets example (Node.js): decrypt DB credentials inside the pod, connect to Postgres",
   "engines": { "node": ">=20" },
   "scripts": {
     "start": "node main.js",

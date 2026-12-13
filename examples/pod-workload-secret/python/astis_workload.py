@@ -1,16 +1,16 @@
 """ASTIS Workload Secret client — decrypt a sealed secret inside a Kubernetes pod.
 
-This is the app-level "CTL": drop this single file into your service and call
+This is a self-contained pod client: drop this single file into your service and call
 
     from astis_workload import WorkloadSecretClient
     plaintext = WorkloadSecretClient().open_secret()
 
-`open_secret()` performs the full RFC-020 zero-knowledge round trip:
+`open_secret()` performs the full zero-knowledge round trip:
 
   1. Generate ephemeral Ed25519 (DPoP) + X25519 (KEM) keypairs — in RAM only,
-     once per pod (RFC-020 pins a single credential per pod UID).
+     once per pod (one credential is pinned per pod UID).
   2. POST /v1/workload/session/init  — register ONLY the ephemeral pubkeys. The
-     client declares no identity (RFC-020 §12.2): the gateway derives cluster from
+     client declares no identity: the gateway derives cluster from
      the API-key binding and namespace/serviceaccount/pod from the verified SA JWT.
   3. Parse the sealed envelope (`ASTIS:v2:...`) mounted as a k8s Secret.
   4. POST /v1/workload/unwrap        — send ONLY the wrapped-DEK material and a
@@ -146,7 +146,7 @@ def _read(path: str) -> str:
 class WorkloadConfig:
     """Where the pod's credentials live.
 
-    The client declares NO identity (RFC-020 §12.2): only the bound API key and the
+    The client declares NO identity: only the bound API key and the
     projected SA token are read. The gateway derives cluster from the API-key binding
     and namespace/serviceaccount/pod from the verified SA JWT.
     """
@@ -174,7 +174,7 @@ class WorkloadSecretClient:
         db_password = client.open_secret().decode()
 
     One workload session (DPoP + KEM keypair) is established per pod and reused for
-    every secret — RFC-020 pins a single credential per pod UID, so a second
+    every secret — one credential is pinned per pod UID, so a second
     session/init with a different keypair would be rejected (binding_mismatch).
     """
 
@@ -228,7 +228,7 @@ class WorkloadSecretClient:
         self._session_id = self._session_init(sig_pub_b64, kem_pub_b64)
 
     def _session_init(self, sig_pub_b64: str, kem_pub_b64: str) -> str:
-        # RFC-020 §12.2: the client declares NO identity — the gateway derives it from
+        # The client declares NO identity — the gateway derives it from
         # the API-key binding + the verified SA JWT. Send only the ephemeral pod pubkeys.
         body = {"podPubkey": sig_pub_b64, "podKemPubkey": kem_pub_b64}
         status, resp = self._post(

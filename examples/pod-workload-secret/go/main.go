@@ -36,9 +36,9 @@ func sha256Prefix(s []byte) string { d := sha256.Sum256(s); return fmt.Sprintf("
 func main() {
 	apiURL := env("ASTIS_API_URL", "https://api.astis.io")
 
-	// No declared identity (RFC-020 §12.2): the gateway derives it from the API-key
+	// No declared identity: the gateway derives it from the API-key
 	// binding + the verified SA JWT read from the standard pod mounts.
-	log.Printf("[astis] RFC-020 workload-secret (Go) — api=%s", apiURL)
+	log.Printf("[astis] ASTIS Workload Secrets (Go) — api=%s", apiURL)
 
 	client, err := FromKubernetes(apiURL)
 	if err != nil {

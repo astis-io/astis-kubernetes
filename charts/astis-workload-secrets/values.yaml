@@ -2,7 +2,7 @@
 #
 # The chart deploys YOUR workload wired for ASTIS: bound API key + projected SA
 # token + sealed envelopes mounted read-only; the pod decrypts in RAM after
-# attestation (RFC-020 §12.2 — the client declares no identity; the binding
+# attestation (the client declares no identity; the binding
 # lives on the API key).
 #
 # It does NOT create the API key or the sealed envelopes — create those

@@ -26,7 +26,7 @@ spec:
           env:
             - name: PYTHONUNBUFFERED
               value: "1"
-            # The client declares NO identity (RFC-020 §12.2): cluster comes from the
+            # The client declares NO identity: cluster comes from the
             # API-key binding, namespace/serviceaccount/pod from the verified SA JWT.
             - name: ASTIS_API_URL
               value: "https://api.astis.io"

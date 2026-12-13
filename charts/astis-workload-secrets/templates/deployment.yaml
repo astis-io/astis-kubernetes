@@ -41,7 +41,7 @@ spec:
             {{- toYaml . | nindent 12 }}
           {{- end }}
           env:
-            # The client declares NO identity (RFC-020 §12.2): cluster comes from
+            # The client declares NO identity: cluster comes from
             # the API-key binding, namespace/serviceaccount/pod from the SA JWT.
             - name: ASTIS_API_URL
               value: {{ .Values.astis.apiUrl | quote }}

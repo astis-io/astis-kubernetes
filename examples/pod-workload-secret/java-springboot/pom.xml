@@ -22,8 +22,8 @@
     </properties>
 
     <dependencies>
-        <!-- The whole ASTIS integration: one EnvironmentPostProcessor decrypts RFC-020
-             workload secrets at startup. This app contains NO ASTIS code of its own — it
+        <!-- The whole ASTIS integration: one EnvironmentPostProcessor decrypts ASTIS
+             Workload Secrets at startup. This app contains NO ASTIS code of its own — it
              just adds the starter and maps properties to sealed envelopes in application.yaml.
              The starter pulls the Java SDK (io.astis:astis-sdk-workload) + BouncyCastle HPKE. -->
         <dependency>
