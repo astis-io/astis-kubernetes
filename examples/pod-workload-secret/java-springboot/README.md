@@ -29,7 +29,7 @@ any `@Bean`, including the DataSource and `RedisConnectionFactory`:
 ```
 ApplicationEnvironmentPrepared
   → AstisEnvironmentPostProcessor (from the starter)
-        for each mapping: RFC-020 unwrap → plaintext → inject as a Spring property
+        for each mapping: workload unwrap → plaintext → inject as a Spring property
         e.g. spring.datasource.password
   → ApplicationContext refresh
   → DataSource / Redis autoconfiguration reads the ALREADY-DECRYPTED property
@@ -49,8 +49,7 @@ envelope mounted into the pod (a k8s Secret). See
 ```yaml
 astis:
   api-url: https://api.astis.io
-  cluster-id: prod-eu        # must match the API key's workload binding
-  service-account: hr-portal
+  # no cluster-id / service-account: the binding lives on the API key
   secrets:
     enabled: true
     mappings:
@@ -65,8 +64,8 @@ for ciphertext served inline by Spring Cloud Config / a Vault-backed config serv
 (`spring.datasource.password: "{astis}ASTIS:v2:…"`). The config courier holds only
 ciphertext; decryption still happens pod-local. See the
 [starter README](https://github.com/astis-io/astis-sdk/tree/main/integrations/spring-boot-starter)
-for the full config reference and why this beats native `{cipher}` (where the config
-server holds the key).
+for the full config reference and how this compares with native `{cipher}` (where the
+config server holds the key).
 
 ## Build
 

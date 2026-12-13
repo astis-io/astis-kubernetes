@@ -1,6 +1,8 @@
 # astis-workload-secrets (Helm chart)
 
-Deploys **your workload wired for ASTIS Workload Secrets**: bound API key +
+ASTIS is a cryptographic trust layer: it protects your business data and proves it is
+authentic — without storing it or reading it. This chart deploys **your workload wired
+for [ASTIS Workload Secrets](https://astis.io/workload-secrets)**: bound API key +
 projected ServiceAccount token + sealed envelopes mounted read-only. The pod
 decrypts its secrets **in RAM** after four-layer attestation; everything stored
 in the cluster stays ciphertext. Same wiring as
@@ -29,6 +31,17 @@ helm install my-app ./charts/astis-workload-secrets \
 - **Unmodified app (Path A)** — wrap it with astis-exec:
   `command: ["astis-exec", "--fork", "--", "./my-app"]` and pass envelopes as
   env vars instead of (or alongside) mounts.
+
+## Envelope formats and the pod proof
+
+The chart mounts whatever envelopes you reference; the client in your image opens them.
+The Go SDK and `astis-exec` 0.4.0 from
+[astis-io/astis-sdk](https://github.com/astis-io/astis-sdk) read `ASTIS:v3` and `ASTIS:v2`
+and send the pod proof (a TokenRequest token bound to the pod), which an organization on
+ASTIS HYOK CVS checks. The Python, Node.js and Java clients read `ASTIS:v2` and send the
+projected token. The pod proof needs a Role that allows `create` on
+`serviceaccounts/token` for the pod's own service account; this chart does not create it
+yet ([example](https://github.com/astis-io/astis-sdk/blob/main/sdks/go/README.md#pod-proof-tokenrequest)).
 
 ## Key values
 

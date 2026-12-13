@@ -1,7 +1,9 @@
-# Decrypt a secret inside a Kubernetes pod (RFC-020 pod-side unseal)
+# Decrypt a secret inside a Kubernetes pod (ASTIS Workload Secrets, pod-side unseal)
 
-A complete, runnable example of an app that boots inside a Kubernetes pod and
-recovers its database password **in pod memory only**. Ciphertext is all that lives
+ASTIS is a cryptographic trust layer: it protects your business data and proves it is
+authentic — without storing it or reading it. This is a complete, runnable example of
+[ASTIS Workload Secrets](https://astis.io/workload-secrets): an app that boots inside a
+Kubernetes pod and recovers its database password **in pod memory only**. Ciphertext is all that lives
 in the cluster; the plaintext is reconstructed inside the running container and
 never crosses the ASTIS edge.
 
@@ -12,6 +14,12 @@ repo) as a Maven dependency — the productized integration: add a dependency, m
 properties, ship no ASTIS code. All implementations conform to the ASTIS `ASTIS:v2` wire
 contract and are verified by a cross-language known-answer test against the Python
 reference, so any language opens what any other (and CVS) sealed.
+
+These pod clients read `ASTIS:v2` envelopes and send the projected service-account token.
+For `ASTIS:v3` envelopes, or for an organization on ASTIS HYOK CVS, which checks the pod's
+own TokenRequest token, use the Go SDK or `astis-exec` 0.4.0 from
+[astis-io/astis-sdk](https://github.com/astis-io/astis-sdk) and give the pod RBAC to
+request a token for its own service account.
 
 > For the reusable, importable client (to integrate ASTIS into your own code), see
 > the **astis-sdk** repository. This repo answers "how do I run it in a cluster?";
@@ -41,11 +49,19 @@ by CVS to the pod's ephemeral key and opened in RAM; the ASTIS edge sees only
 HPKE-sealed blobs.
 
 **Does NOT protect** the plaintext after it has been revealed inside an authorized
-workload. An attacker with **active** access — `kubectl exec` into the running pod,
-node-root / memory inspection, full control-plane compromise, or theft of the
-pod's service-account credentials — can reach the decrypted value. Mitigate with
-distroless images, RBAC `deny exec`, and (for control-plane threats) confidential
-computing.
+workload, and does not claim:
+
+- memory access to the application process or the node after the client decrypts the
+  secret (`kubectl exec`, node root);
+- a combined compromise of the cluster's active service-account signing key and of the
+  Kubernetes live-pod view;
+- with legacy `ASTIS:v2` envelopes, an attested pod of one service opening another
+  service's v2 envelope from the same organization and environment, while the key
+  service still accepts that format (`ASTIS:v3` binds the envelope to cluster, namespace
+  and service account; the published sealing tool, `astis-cli` 0.6.1, writes v2).
+
+Mitigate with distroless images, restricted `exec` and ephemeral-container RBAC, admission
+policy and image signing; for node-level threats, confidential-computing nodes.
 
 So the honest one-liner is: **passive infrastructure access yields ciphertext;
 active workload compromise is out of scope.** It separates *data trust* from
@@ -62,8 +78,8 @@ active workload compromise is out of scope.** It separates *data trust* from
  2. gen ephemeral Ed25519 + X25519  ──▶ POST /v1/workload/session/init
                                         ├─ verify API-key binding   (Layer 1)
                                         ├─ verify SA-JWT via JWKS    (Layer 2)
-                                        ├─ JWT claims == declared id (Layer 3)
-                                        └─ k8s API: image digest ok  (Layer 4)
+                                        ├─ pin 1 credential/pod UID  (Layer 3)
+                                        └─ k8s API: live pod+digest  (Layer 4)
  3. send wrapped-DEK + DPoP proof   ──▶ POST /v1/workload/unwrap  ──▶ HPKE-decap DEK,
     (ciphertext NEVER sent)                                          re-seal to pod pubkey
  4. HPKE-open DEK with ephemeral X25519 privkey  (RAM only)  ◀────────┘
@@ -127,8 +143,8 @@ For a **local** smoke test only, you may print the plaintext with
 
 ### 4. Prove the boundary
 Redeploy with an **unapproved** image (same namespace, SA, API key, sealed secret —
-only the image changes). `POST /v1/workload/unwrap` returns **HTTP 403
-`image_digest_mismatch`** and the secret is never recovered.
+only the image changes). The session is refused: `POST /v1/workload/session/init`
+returns **HTTP 403** (no approved image digest) and the secret is never recovered.
 
 ---
 

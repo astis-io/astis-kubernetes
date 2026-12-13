@@ -1,6 +1,6 @@
 # pod-workload-secret — Node.js
 
-Self-contained RFC-020 workload-secret client in Node.js. Decrypts the PostgreSQL
+Self-contained ASTIS Workload Secrets client in Node.js. Decrypts the PostgreSQL
 credentials from ASTIS at startup and opens a real connection — mirroring the
 Java/Spring Boot, Go, and Python examples. See the [use-case overview](../README.md) for
 the concept, the four-layer model, and the threat model.
@@ -15,14 +15,14 @@ every other example.
 ```js
 import { fromKubernetes } from "./astis-workload.js";
 
-// No identity args (RFC-020 §12.2): the gateway derives cluster from the API-key
+// No identity args: the gateway derives cluster from the API-key
 // binding and namespace/serviceaccount/pod from the verified SA JWT (pod mounts).
 const client = fromKubernetes("https://api.astis.io");
 const pw = await client.openSecret(fs.readFileSync("/etc/astis-sealed/db-password", "utf8").trim());
 // pw is a Buffer, plaintext only in this process's RAM
 ```
 
-`openSecret` establishes one workload session per pod (RFC-020 pins a single credential
+`openSecret` establishes one workload session per pod (one credential is pinned
 per pod UID) and reuses it for every secret.
 
 ## Files
