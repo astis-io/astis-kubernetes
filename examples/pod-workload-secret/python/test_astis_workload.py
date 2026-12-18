@@ -5,7 +5,8 @@ RFC 9180 HPKE open path, AES-256-GCM with the identity-binding AAD, and envelope
 parsing. They pin the wire contract so a regression in the port is caught before
 it ever reaches a real unwrap.
 
-Run:  python -m pytest test_astis_workload.py   (or: python test_astis_workload.py)
+Run (needs pytest):  python -m pytest -q test_astis_workload.py
+                     (python test_astis_workload.py runs the same through pytest)
 """
 
 import base64
@@ -206,8 +207,7 @@ def test_main_never_prints_the_secret_whatever_the_environment(monkeypatch, caps
 
 
 if __name__ == "__main__":
-    for name, fn in sorted(globals().items()):
-        if name.startswith("test_") and callable(fn):
-            fn()
-            print(f"ok  {name}")
-    print("\nall tests passed")
+    # Some tests use pytest fixtures (monkeypatch, capsys), so run them through pytest.
+    import pytest
+
+    raise SystemExit(pytest.main([__file__, "-q"]))

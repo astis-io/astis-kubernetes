@@ -147,7 +147,7 @@ returns **HTTP 403** (no approved image digest) and the secret is never recovere
 
 ## Test (no cluster needed)
 ```bash
-cd python && pip install -r requirements.txt && python test_astis_workload.py
+cd python && pip install -r requirements.txt pytest && python -m pytest -q test_astis_workload.py
 # Java: cd java-springboot && mvn test   (runs the cross-language KAT)
 ```
 Verifies the RFC 9180 HPKE open path, the empty-AAD wire contract, AES-GCM with the
