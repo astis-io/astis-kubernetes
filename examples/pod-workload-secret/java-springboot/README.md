@@ -18,7 +18,7 @@ code:
 <dependency>
   <groupId>io.astis</groupId>
   <artifactId>astis-spring-boot-starter</artifactId>
-  <version>0.1.0</version>
+  <version>0.1.1</version>
 </dependency>
 ```
 
@@ -36,11 +36,12 @@ ApplicationEnvironmentPrepared
 ```
 
 So Spring's own autoconfiguration wires Hikari / Lettuce with the decrypted password
-transparently. The plaintext exists only in the pod's RAM; neither it nor anything derived
-from it is logged (the starter built from the current `astis-sdk` logs only the property
-name and the envelope format; earlier builds also logged a SHA-256 prefix of the value, so
-install it again as in [Build](#build)), and the ASTIS edge — and whatever delivered the
-ciphertext — only ever see HPKE-sealed blobs.
+transparently. The plaintext exists only in the pod's RAM, and the ASTIS edge — and whatever
+delivered the ciphertext — only ever see HPKE-sealed blobs. The starter logs only the property
+name and the envelope format.
+
+> **Starter 0.1.0 logged more.** Version 0.1.0 also logged the first 12 hex digits of the
+> SHA-256 of each decrypted value. This example uses 0.1.1; install it as in [Build](#build).
 
 ## Configure which property comes from which envelope
 
