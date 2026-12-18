@@ -8,10 +8,11 @@ workload attestation, while everything stored in the cluster (Kubernetes Secrets
 backups, Git) stays **ciphertext**.
 
 **Start here →** [`examples/pod-workload-secret`](./examples/pod-workload-secret/): base
-manifests plus the same app in **Python / Go / Node.js / Java + Spring Boot** that boots,
-opens its database password in pod memory only, and connects to a real PostgreSQL with
-it. `kubectl get secret` and an etcd backup show only sealed `ASTIS:v2:…` blobs; the
-repository contains placeholders, never real credentials.
+manifests plus the same app in **Python / Go / Node.js / Java + Spring Boot**. Each one
+boots and opens its database password in pod memory only; the Go, Node.js and Java apps
+then connect to PostgreSQL with it, and the Python app stops there. `kubectl get secret`
+and an etcd backup show only sealed `ASTIS:v2:…` blobs; the repository contains
+placeholders, never real credentials.
 
 - ASTIS Workload Secrets: <https://astis.io/workload-secrets>
 - 10-minute quickstart, no code changes (`astis-exec` wraps an unmodified app):
