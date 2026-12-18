@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Reference app: an HR portal that needs its DB password at boot.
+"""Reference app: opens the DB password an HR portal needs at boot. This demo only opens
+it; it does not connect to a database.
 
 This is the part you adapt into your own service. The integration is three lines —
 construct the client, open the secret, use it, drop the reference:
@@ -35,7 +36,7 @@ def log(step: str, detail: str = "") -> None:
 
 
 def main() -> int:
-    log("ASTIS Workload Secrets", "zero-knowledge pod boot")
+    log("ASTIS Workload Secrets", "pod start")
     log("api", API_URL)
 
     client = WorkloadSecretClient(WorkloadConfig(api_url=API_URL))

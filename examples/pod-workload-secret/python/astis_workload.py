@@ -5,7 +5,7 @@ This is a self-contained pod client: drop this single file into your service and
     from astis_workload import WorkloadSecretClient
     plaintext = WorkloadSecretClient().open_secret()
 
-`open_secret()` performs the full zero-knowledge round trip:
+`open_secret()` opens the sealed secret inside the pod:
 
   1. Generate ephemeral Ed25519 (DPoP) + X25519 (KEM) keypairs — in RAM only,
      once per pod (one credential is pinned per pod UID).
@@ -15,7 +15,7 @@ This is a self-contained pod client: drop this single file into your service and
   3. Parse the sealed envelope (`ASTIS:v2:...`) mounted as a k8s Secret.
   4. POST /v1/workload/unwrap        — send ONLY the wrapped-DEK material and a
      DPoP proof. Ciphertext, IV and tag never leave the pod.
-  5. HPKE-open the DEK that CVS re-wrapped to this pod's ephemeral X25519 pubkey.
+  5. HPKE-open the DEK that the key service re-wrapped to this pod's ephemeral X25519 pubkey.
   6. AES-256-GCM decrypt the ciphertext locally.
 
 The ASTIS edge never sees plaintext or the bare DEK — only HPKE-sealed blobs.

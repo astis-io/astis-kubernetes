@@ -15,7 +15,6 @@ sources:
 keywords:
   - secrets
   - encryption
-  - zero-knowledge
   - workload-identity
 maintainers:
   - name: ASTIS
