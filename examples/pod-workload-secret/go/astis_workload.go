@@ -95,7 +95,15 @@ func (c *Client) OpenSecret(envelopeWire string) ([]byte, error) {
 		return nil, err
 	}
 	info := []byte("astis-rfc020|" + env.RequestID + "|" + env.KekRef)
-	dek, err := hpkeOpen(b64d(rewrap.KemEncapsulatedKeyB64), b64d(rewrap.KemCiphertextB64), c.kemPriv.Bytes(), info)
+	encap, err := base64.StdEncoding.DecodeString(rewrap.KemEncapsulatedKeyB64)
+	if err != nil {
+		return nil, fmt.Errorf("decode kem encapsulated key: %w", err)
+	}
+	hpkeCt, err := base64.StdEncoding.DecodeString(rewrap.KemCiphertextB64)
+	if err != nil {
+		return nil, fmt.Errorf("decode kem ciphertext: %w", err)
+	}
+	dek, err := hpkeOpen(encap, hpkeCt, c.kemPriv.Bytes(), info)
 	if err != nil {
 		return nil, fmt.Errorf("hpke open: %w", err)
 	}
@@ -195,7 +203,10 @@ func (c *Client) unwrap(env *envelope) (*rewrapResp, error) {
 }
 
 func (c *Client) post(path string, body []byte, headers map[string]string) (int, []byte, error) {
-	req, _ := http.NewRequest("POST", c.apiURL+path, bytes.NewReader(body))
+	req, err := http.NewRequest("POST", c.apiURL+path, bytes.NewReader(body))
+	if err != nil {
+		return 0, nil, fmt.Errorf("ASTIS API URL: %w", err)
+	}
 	req.Header.Set("User-Agent", "astis-workload-go/1.0")
 	req.Header.Set("Content-Type", "application/json")
 	for k, v := range headers {
@@ -233,6 +244,15 @@ func hpkeOpen(enc, ciphertext, recipientPrivRaw, info []byte) ([]byte, error) {
 
 // aesGCMDecrypt decrypts the envelope payload with the identity-binding AAD.
 func aesGCMDecrypt(env *envelope, dek []byte) ([]byte, error) {
+	// The DEK comes from the unwrap answer: refuse any other size rather than let
+	// aes.NewCipher pick AES-128 or AES-192.
+	if len(dek) != 32 {
+		return nil, fmt.Errorf("data key is %d bytes, want 32", len(dek))
+	}
+	iv, ct, tag, err := env.payload()
+	if err != nil {
+		return nil, err
+	}
 	block, err := aes.NewCipher(dek)
 	if err != nil {
 		return nil, err
@@ -244,7 +264,29 @@ func aesGCMDecrypt(env *envelope, dek []byte) ([]byte, error) {
 	b := env.WorkloadBinding
 	aad := []byte(strings.Join([]string{env.RequestID, env.KekRef,
 		b["cluster_id"], b["namespace"], b["serviceaccount"]}, "|"))
-	return gcm.Open(nil, b64d(env.IV), append(b64d(env.Ciphertext), b64d(env.Tag)...), aad)
+	return gcm.Open(nil, iv, append(ct, tag...), aad)
+}
+
+// payload decodes the fields that stay in the pod (iv, ciphertext, tag) and checks their
+// sizes (12-byte iv, 16-byte tag), so a malformed one is refused before any request and
+// gcm.Open, which panics on a nonce of the wrong size, never sees one.
+func (e *envelope) payload() (iv, ct, tag []byte, err error) {
+	if iv, err = base64.StdEncoding.DecodeString(e.IV); err != nil {
+		return nil, nil, nil, fmt.Errorf("decode iv: %w", err)
+	}
+	if len(iv) != 12 {
+		return nil, nil, nil, fmt.Errorf("iv is %d bytes, want 12", len(iv))
+	}
+	if ct, err = base64.StdEncoding.DecodeString(e.Ciphertext); err != nil {
+		return nil, nil, nil, fmt.Errorf("decode ciphertext: %w", err)
+	}
+	if tag, err = base64.StdEncoding.DecodeString(e.Tag); err != nil {
+		return nil, nil, nil, fmt.Errorf("decode tag: %w", err)
+	}
+	if len(tag) != 16 {
+		return nil, nil, nil, fmt.Errorf("tag is %d bytes, want 16", len(tag))
+	}
+	return iv, ct, tag, nil
 }
 
 type envelope struct {
@@ -269,6 +311,9 @@ func parseEnvelope(wire string) (*envelope, error) {
 	}
 	var e envelope
 	if err := json.Unmarshal(raw, &e); err != nil {
+		return nil, fmt.Errorf("malformed sealed envelope: %w", err)
+	}
+	if _, _, _, err := e.payload(); err != nil {
 		return nil, fmt.Errorf("malformed sealed envelope: %w", err)
 	}
 	return &e, nil
