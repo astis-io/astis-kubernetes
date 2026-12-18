@@ -34,12 +34,22 @@ request a token for its own service account.
 | Go | Cloudflare CIRCL HPKE | Self-contained client; decrypts DB creds, connects to Postgres, `select version()`. | [`go/`](./go/) |
 | Node.js | inline RFC 9180 (Node `crypto`) | Self-contained client; decrypts DB creds, connects to Postgres, `select version()`. | [`nodejs/`](./nodejs/) |
 
-The Go, Node.js and Java examples connect to a demo database without verifying its TLS
-certificate (Go `DB_SSLMODE=disable` by default, Node.js `rejectUnauthorized: false`, Java
-`sslmode=prefer`), so the database server is not authenticated: a machine on the network
-path could pose as it. For a real database, verify the server: Go `DB_SSLMODE=verify-full` with the
-server's CA trusted in the image, Java `DB_URL=jdbc:postgresql://<host>:5432/<db>?sslmode=verify-full&sslrootcert=<CA file>`,
-Node.js `ssl: { ca: <CA certificate>, rejectUnauthorized: true }` in `main.js`.
+How the Go, Node.js and Java examples connect to their database as shipped:
+
+- **Go:** no TLS at all (`DB_SSLMODE=disable` by default).
+- **Java:** `sslmode=prefer` in `DB_URL`: TLS if the server offers it, an unencrypted
+  connection if not, and the server certificate is not checked.
+- **Node.js:** TLS without checking the server certificate (`rejectUnauthorized: false`); a
+  server that does not offer TLS is refused. With `DB_SSLMODE=disable`, no TLS.
+
+In none of them is the database server authenticated, so a machine on the network path could
+pose as it. The Go (lib/pq), Java (pgjdbc) and Node.js (pg) drivers send the password in clear
+text to a server that asks for it that way. For a real database, verify the server:
+
+- **Go:** `DB_SSLMODE=verify-full`, with the server's CA trusted in the image.
+- **Java:** `DB_URL=jdbc:postgresql://<host>:5432/<db>?sslmode=verify-full&sslrootcert=<CA file>`.
+- **Node.js:** `ssl: { ca: <CA certificate>, rejectUnauthorized: true }` in `main.js`; there
+  is no setting for it, so this is a code change.
 
 All four implement the **same `ASTIS:v2` wire contract** and are cross-checked by a
 known-answer test: the Python reference seals `kat-fixture.json`, and every language opens
