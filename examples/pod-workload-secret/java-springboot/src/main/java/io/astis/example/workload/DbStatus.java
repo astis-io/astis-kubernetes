@@ -7,7 +7,6 @@ import org.springframework.stereotype.Component;
 public class DbStatus {
     public volatile boolean connected = false;
     public volatile String version;
-    public volatile String dbUser;
     public volatile String database;
     public volatile String error;
 }

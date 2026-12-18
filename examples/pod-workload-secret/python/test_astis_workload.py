@@ -162,6 +162,36 @@ def test_plaintext_print_is_fail_closed():
     assert plaintext_print_allowed("local", False) is False
 
 
+def test_main_logs_nothing_derived_from_the_secret(monkeypatch, capsys):
+    # Pod logs are read by whoever operates the cluster: the app may say that it opened the
+    # secret, but must not log the plaintext or anything derived from it (a hash prefix,
+    # from which a weak secret can be guessed offline, or its length).
+    import hashlib
+    import time
+
+    import main
+
+    class FakeClient:
+        def __init__(self, config=None):
+            self.config = config or aw.WorkloadConfig()
+
+        def open_secret(self, envelope_wire=None):
+            return b"123456"
+
+    def stop(_seconds):
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(main, "WorkloadSecretClient", FakeClient)
+    monkeypatch.setattr(main, "PRINT_SECRET", False)
+    monkeypatch.setattr(time, "sleep", stop)
+    assert main.main() == 0
+    out = capsys.readouterr().out
+    digest = hashlib.sha256(b"123456").hexdigest()
+    for leak in ("123456", digest[:8], "sha256", "6 chars"):
+        assert leak not in out, f"output contains {leak!r}, derived from the secret: {out}"
+    assert "opened" in out
+
+
 if __name__ == "__main__":
     for name, fn in sorted(globals().items()):
         if name.startswith("test_") and callable(fn):

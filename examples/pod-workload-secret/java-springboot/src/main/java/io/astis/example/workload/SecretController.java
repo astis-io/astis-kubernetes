@@ -4,20 +4,19 @@ import org.springframework.core.env.Environment;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
  * Proves the decrypted credentials are live in the Spring Environment — exactly where
  * the DataSource / Redis connection factories read them — WITHOUT exposing plaintext.
- * Reports only a sha256 prefix and length per secret property.
+ * Reports only whether each secret property is loaded: nothing derived from the values
+ * (no hash, no length), and not the database user, which is itself one of the secrets.
  */
 @RestController
 public class SecretController {
 
-    /** The properties our EnvironmentPostProcessor injects. Reported by digest only. */
+    /** The properties our EnvironmentPostProcessor injects. Reported as loaded or not only. */
     private static final String[] SECRET_PROPERTIES = {
             "spring.datasource.username",
             "spring.datasource.password",
@@ -39,14 +38,7 @@ public class SecretController {
         Map<String, Object> secrets = new LinkedHashMap<>();
         for (String prop : SECRET_PROPERTIES) {
             String value = env.getProperty(prop);
-            if (value == null) {
-                secrets.put(prop, Map.of("loaded", false));
-            } else {
-                secrets.put(prop, Map.of(
-                        "loaded", true,
-                        "sha256", sha256Prefix(value),
-                        "length", value.length()));
-            }
+            secrets.put(prop, Map.of("loaded", value != null));
         }
         out.put("secrets", secrets);
 
@@ -54,7 +46,6 @@ public class SecretController {
         Map<String, Object> database = new LinkedHashMap<>();
         database.put("connected", db.connected);
         if (db.connected) {
-            database.put("current_user", db.dbUser);
             database.put("database", db.database);
             database.put("version", db.version);
         } else if (db.error != null) {
@@ -62,20 +53,7 @@ public class SecretController {
         }
         out.put("database", database);
 
-        out.put("note", "credentials decrypted in pod RAM; never exposed — sha256 prefix only");
+        out.put("note", "credentials decrypted in pod RAM; nothing derived from them is reported");
         return out;
-    }
-
-    private static String sha256Prefix(String value) {
-        try {
-            byte[] d = MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8));
-            StringBuilder sb = new StringBuilder();
-            for (int i = 0; i < 6; i++) {
-                sb.append(Character.forDigit((d[i] >> 4) & 0xf, 16)).append(Character.forDigit(d[i] & 0xf, 16));
-            }
-            return sb.toString();
-        } catch (Exception e) {
-            return "?";
-        }
     }
 }

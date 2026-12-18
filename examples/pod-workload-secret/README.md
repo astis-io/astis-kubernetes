@@ -29,7 +29,7 @@ request a token for its own service account.
 
 | Language | Crypto | What it shows | Directory |
 |---|---|---|---|
-| Python | inline RFC 9180 (`cryptography`) | A pod boots, decrypts `DB_PASSWORD` in RAM, logs only a sha256 prefix. | [`python/`](./python/) |
+| Python | inline RFC 9180 (`cryptography`) | A pod boots, decrypts `DB_PASSWORD` in RAM, logs only that it opened it. | [`python/`](./python/) |
 | Java / Spring Boot | BouncyCastle HPKE (via `astis-spring-boot-starter`) | Adds the starter dependency; its `EnvironmentPostProcessor` decrypts credentials at startup and injects them as Spring properties, so the **DataSource connection factory** consumes them with no code change. App ships no ASTIS code. Connects to real Postgres. | [`java-springboot/`](./java-springboot/) |
 | Go | Cloudflare CIRCL HPKE | Self-contained client; decrypts DB creds, connects to Postgres, `select version()`. | [`go/`](./go/) |
 | Node.js | inline RFC 9180 (Node `crypto`) | Self-contained client; decrypts DB creds, connects to Postgres, `select version()`. | [`nodejs/`](./nodejs/) |
@@ -132,10 +132,10 @@ kubectl apply -f base/30-deployment.yaml
 kubectl -n hr-portal-demo logs -f deploy/hr-portal
 ```
 
-Expected tail (the plaintext is **never** logged):
+Expected tail (neither the plaintext nor anything derived from it is logged):
 ```
-[astis] decrypted successfully          sha256=2f4a9c1b7e0d…  (29 chars)
-[astis] edge saw                        only HPKE-sealed blobs — plaintext never left this pod
+[astis] secret opened                    DB_PASSWORD from /etc/astis-sealed/envelope
+[astis] edge saw                         only HPKE-sealed blobs — plaintext never left this pod
 ```
 For a **local** smoke test only, you may print the plaintext with
 `ASTIS_DEMO_PRINT_SECRET=true` **and** `ASTIS_ENV=local`; the flag is refused

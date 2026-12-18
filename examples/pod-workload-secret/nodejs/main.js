@@ -1,10 +1,10 @@
 // Demo app: decrypt the PostgreSQL credentials from ASTIS at startup, then open a real
 // connection and read something basic — mirroring the Java/Go examples.
 //
-// The plaintext exists only in this process's RAM. By default the credentials are never
-// printed (only a sha256 prefix); printing is fail-closed (see plaintextPrintAllowed).
+// The plaintext exists only in this process's RAM. By default nothing derived from the
+// credentials is printed, only which envelopes were opened; printing the plaintext is an
+// opt-in for a local smoke test and fail-closed (see plaintextPrintAllowed).
 
-import crypto from "node:crypto";
 import fs from "node:fs";
 import pg from "pg";
 import { fromKubernetes } from "./astis-workload.js";
@@ -17,7 +17,16 @@ function plaintextPrintAllowed() {
   const e = env("ASTIS_ENV", "production");
   return process.env.ASTIS_DEMO_PRINT_SECRET === "true" && !["production", "prod", ""].includes(e);
 }
-const sha256Prefix = (buf) => crypto.createHash("sha256").update(buf).digest("hex").slice(0, 12);
+// The prefix of a sealed value, e.g. "ASTIS:v2"; never any of the value.
+const envelopeFormat = (wire) => wire.split(":", 2).join(":");
+
+// Opens one sealed file and says which one was opened; nothing derived from the secret.
+async function open(client, path) {
+  const wire = fs.readFileSync(path, "utf8").trim();
+  const secret = await client.openSecret(wire);
+  console.log(`[astis] opened ${path} (${envelopeFormat(wire)} envelope)`);
+  return secret;
+}
 
 async function main() {
   const apiUrl = env("ASTIS_API_URL", "https://api.astis.io");
@@ -27,10 +36,9 @@ async function main() {
 
   const client = fromKubernetes(apiUrl);
 
-  const user = await client.openSecret(fs.readFileSync(env("ASTIS_DB_USER_ENVELOPE", "/etc/astis-sealed/db-user"), "utf8").trim());
-  const pass = await client.openSecret(fs.readFileSync(env("ASTIS_DB_PASS_ENVELOPE", "/etc/astis-sealed/db-password"), "utf8").trim());
-  console.log(`[astis] username decrypted (sha256=${sha256Prefix(user)}, ${user.length} bytes)`);
-  console.log(`[astis] password decrypted (sha256=${sha256Prefix(pass)}, ${pass.length} bytes) — edge saw only HPKE-sealed blobs`);
+  const user = await open(client, env("ASTIS_DB_USER_ENVELOPE", "/etc/astis-sealed/db-user"));
+  const pass = await open(client, env("ASTIS_DB_PASS_ENVELOPE", "/etc/astis-sealed/db-password"));
+  console.log("[astis] credentials opened in this pod's RAM — edge saw only HPKE-sealed blobs");
   if (plaintextPrintAllowed()) console.log(`  DB_USER=${user} DB_PASSWORD=${pass}`);
 
   // Connect with the ASTIS-decrypted credentials and read something basic.
@@ -44,10 +52,13 @@ async function main() {
     connectionTimeoutMillis: 5000,
   });
   try {
-    const r = await pool.query("select version() as v, current_user as u, current_database() as d");
-    console.log(`[astis] PostgreSQL connected with ASTIS-decrypted credentials — user=${r.rows[0].u} db=${r.rows[0].d} (${r.rows[0].v})`);
+    // The database user is one of the opened secrets, so it is not logged.
+    const r = await pool.query("select version() as v, current_database() as d");
+    console.log(`[astis] PostgreSQL login ok with the ASTIS-decrypted credentials — db=${r.rows[0].d} (${r.rows[0].v})`);
   } catch (e) {
-    console.error(`[astis] PostgreSQL connection failed: ${e.message}`);
+    // The code only (SQLSTATE such as 28P01, or ECONNREFUSED): the server's message can name
+    // the database user, which is one of the opened secrets.
+    console.error(`[astis] PostgreSQL connection failed: ${e.code || e.name}`);
     process.exitCode = 1;
   }
 

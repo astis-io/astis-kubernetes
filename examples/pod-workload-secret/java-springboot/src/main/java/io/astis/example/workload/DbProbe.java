@@ -33,11 +33,11 @@ public class DbProbe implements ApplicationRunner {
     public void run(ApplicationArguments args) {
         try {
             status.version = jdbc.queryForObject("select version()", String.class);
-            status.dbUser = jdbc.queryForObject("select current_user", String.class);
             status.database = jdbc.queryForObject("select current_database()", String.class);
             status.connected = true;
-            log.info("[astis] PostgreSQL connected with ASTIS-decrypted credentials — user={} db={} ({})",
-                    status.dbUser, status.database, status.version);
+            // The database user is one of the opened secrets, so it is not logged.
+            log.info("[astis] PostgreSQL login ok with the ASTIS-decrypted credentials — db={} ({})",
+                    status.database, status.version);
         } catch (Exception e) {
             status.connected = false;
             status.error = e.getMessage();

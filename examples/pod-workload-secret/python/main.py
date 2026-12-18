@@ -15,11 +15,11 @@ the API-key binding and namespace/serviceaccount/pod from the verified SA JWT.
 The secret only ever exists in this pod's RAM; the ASTIS edge sees HPKE-sealed
 blobs. By default this app NEVER prints the plaintext — `kubectl logs` are read by
 DevOps and shipped to Loki/ELK/CloudWatch/Datadog and backups, so printing the
-secret there would break the "plaintext only in pod RAM" guarantee. It logs a
-sha256 prefix instead, which is enough to confirm a correct decrypt.
+secret there would break the "plaintext only in pod RAM" guarantee. It logs only
+that the secret was opened, and from which file — nothing derived from it (no hash,
+no length).
 """
 
-import hashlib
 import os
 import sys
 
@@ -65,9 +65,8 @@ def main() -> int:
         # A denied layer (e.g. unapproved image digest) lands here as an HTTP 403.
         return 1
 
-    # Default: prove a correct decrypt WITHOUT exposing the plaintext.
-    digest = hashlib.sha256(secret.encode()).hexdigest()
-    log("decrypted successfully", f"sha256={digest[:12]}…  ({len(secret)} chars)")
+    # Default: say that the secret was opened, WITHOUT logging anything derived from it.
+    log("secret opened", f"DB_PASSWORD from {client.config.envelope_path}")
     log("edge saw", "only HPKE-sealed blobs — plaintext never left this pod")
 
     if plaintext_print_allowed(ASTIS_ENV, PRINT_SECRET):

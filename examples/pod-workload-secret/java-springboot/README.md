@@ -36,9 +36,11 @@ ApplicationEnvironmentPrepared
 ```
 
 So Spring's own autoconfiguration wires Hikari / Lettuce with the decrypted password
-transparently. The plaintext exists only in the pod's RAM; it is never logged (only a
-sha256 prefix), and the ASTIS edge — and whatever delivered the ciphertext — only ever
-see HPKE-sealed blobs.
+transparently. The plaintext exists only in the pod's RAM; neither it nor anything derived
+from it is logged (the starter built from the current `astis-sdk` logs only the property
+name and the envelope format; earlier builds also logged a SHA-256 prefix of the value, so
+install it again as in [Build](#build)), and the ASTIS edge — and whatever delivered the
+ciphertext — only ever see HPKE-sealed blobs.
 
 ## Configure which property comes from which envelope
 
@@ -100,13 +102,13 @@ Then deploy with the shared manifests in [`../base/`](../base/). At runtime:
 kubectl -n hr-portal-demo port-forward deploy/hr-portal 8080:8080
 curl localhost:8080/healthz
 # { "status":"ok",
-#   "secrets":{ "spring.datasource.password":{ "loaded":true, "sha256":"0e965c33ba2d", "length":8 }, ... },
-#   "database":{ "connected":true, "current_user":"postgres", "version":"PostgreSQL 15.18 …" } }
+#   "secrets":{ "spring.datasource.username":{ "loaded":true }, "spring.datasource.password":{ "loaded":true } },
+#   "database":{ "connected":true, "database":"postgres", "version":"PostgreSQL 15.18 …" }, ... }
 ```
 
 `/healthz` proves the credential is live where the connection factories read it — and
-that a real DB connection was opened with it — while reporting only a sha256 prefix,
-never the plaintext.
+that a real DB connection was opened with it — while reporting nothing derived from the
+credentials: no hash, no length, and not the database user, which is itself one of them.
 
 > **Live-validated on an internal Kubernetes cluster.** This exact app (starter-based)
 > decrypted its PostgreSQL credentials at startup and opened a real connection; the pod
@@ -121,7 +123,7 @@ never the plaintext.
 | `application.yaml` | maps Spring properties → sealed envelopes (Channel A) |
 | `WorkloadSecretApplication.java` | plain `@SpringBootApplication` — no ASTIS code |
 | `DbProbe.java` | opens a real PostgreSQL connection with the decrypted creds at startup |
-| `SecretController.java` | `/healthz` — proves properties + DB are live (sha256 only) |
+| `SecretController.java` | `/healthz` — proves properties + DB are live (loaded / not loaded only) |
 
 All decryption code is in the starter (`astis-sdk`), not here — which is the
 point: integrating ASTIS is adding a dependency and mapping a few properties.
