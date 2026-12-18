@@ -1,9 +1,8 @@
 // Demo app: decrypt the PostgreSQL credentials from ASTIS at startup, then open a real
 // connection and read something basic — mirroring the Java/Go examples.
 //
-// The plaintext exists only in this process's RAM. By default nothing derived from the
-// credentials is printed, only which envelopes were opened; printing the plaintext is an
-// opt-in for a local smoke test and fail-closed (see plaintextPrintAllowed).
+// The plaintext exists only in this process's RAM. Nothing derived from the credentials is
+// printed, only which envelopes were opened.
 
 import fs from "node:fs";
 import pg from "pg";
@@ -11,12 +10,6 @@ import { fromKubernetes } from "./astis-workload.js";
 
 const env = (k, def) => process.env[k] || def;
 
-// Fail-closed: print the plaintext only if the operator opts in AND declares a
-// non-production environment. A deployed pod leaves ASTIS_ENV at "production".
-function plaintextPrintAllowed() {
-  const e = env("ASTIS_ENV", "production");
-  return process.env.ASTIS_DEMO_PRINT_SECRET === "true" && !["production", "prod", ""].includes(e);
-}
 // The prefix of a sealed value, e.g. "ASTIS:v2"; never any of the value.
 const envelopeFormat = (wire) => wire.split(":", 2).join(":");
 
@@ -39,7 +32,6 @@ async function main() {
   const user = await open(client, env("ASTIS_DB_USER_ENVELOPE", "/etc/astis-sealed/db-user"));
   const pass = await open(client, env("ASTIS_DB_PASS_ENVELOPE", "/etc/astis-sealed/db-password"));
   console.log("[astis] credentials opened in this pod's RAM — edge saw only HPKE-sealed blobs");
-  if (plaintextPrintAllowed()) console.log(`  DB_USER=${user} DB_PASSWORD=${pass}`);
 
   // Connect with the ASTIS-decrypted credentials and read something basic.
   const pool = new pg.Pool({

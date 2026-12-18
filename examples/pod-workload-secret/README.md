@@ -137,9 +137,6 @@ Expected tail (neither the plaintext nor anything derived from it is logged):
 [astis] secret opened                    DB_PASSWORD from /etc/astis-sealed/envelope
 [astis] edge saw                         only HPKE-sealed blobs — plaintext never left this pod
 ```
-For a **local** smoke test only, you may print the plaintext with
-`ASTIS_DEMO_PRINT_SECRET=true` **and** `ASTIS_ENV=local`; the flag is refused
-(fail-closed) when `ASTIS_ENV` is production.
 
 ### 4. Prove the boundary
 Redeploy with an **unapproved** image (same namespace, SA, API key, sealed secret —

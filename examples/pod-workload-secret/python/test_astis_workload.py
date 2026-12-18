@@ -143,25 +143,6 @@ def test_envelope_parse_rejects_bad_prefix():
     assert raised
 
 
-def test_plaintext_print_is_fail_closed():
-    # Regression: the reference app must never print the decrypted secret unless the
-    # operator both opts in AND declares a non-production environment. A deployed pod
-    # leaves ASTIS_ENV at its default ("production"), so the secret cannot reach logs.
-    from main import plaintext_print_allowed
-
-    # default deployment: flag off → never print
-    assert plaintext_print_allowed("production", False) is False
-    # flag set but production → refused (the core fail-closed guarantee)
-    assert plaintext_print_allowed("production", True) is False
-    assert plaintext_print_allowed("prod", True) is False
-    assert plaintext_print_allowed("", True) is False
-    # explicit local smoke test → allowed
-    assert plaintext_print_allowed("local", True) is True
-    assert plaintext_print_allowed("demo", True) is True
-    # local but no opt-in → still no print
-    assert plaintext_print_allowed("local", False) is False
-
-
 def test_main_logs_nothing_derived_from_the_secret(monkeypatch, capsys):
     # Pod logs are read by whoever operates the cluster: the app may say that it opened the
     # secret, but must not log the plaintext or anything derived from it (a hash prefix,
@@ -182,7 +163,6 @@ def test_main_logs_nothing_derived_from_the_secret(monkeypatch, capsys):
         raise KeyboardInterrupt
 
     monkeypatch.setattr(main, "WorkloadSecretClient", FakeClient)
-    monkeypatch.setattr(main, "PRINT_SECRET", False)
     monkeypatch.setattr(time, "sleep", stop)
     assert main.main() == 0
     out = capsys.readouterr().out
@@ -190,6 +170,39 @@ def test_main_logs_nothing_derived_from_the_secret(monkeypatch, capsys):
     for leak in ("123456", digest[:8], "sha256", "6 chars"):
         assert leak not in out, f"output contains {leak!r}, derived from the secret: {out}"
     assert "opened" in out
+
+
+def test_main_never_prints_the_secret_whatever_the_environment(monkeypatch, capsys):
+    # No switch in the deployment (an env var anyone with edit rights can set, without a new
+    # image digest) may make the app print the secret: not even an explicit opt-in.
+    import importlib
+    import time
+
+    import main
+
+    monkeypatch.setenv("ASTIS_DEMO_PRINT_SECRET", "true")
+    monkeypatch.setenv("ASTIS_ENV", "local")
+    main = importlib.reload(main)
+    try:
+
+        class FakeClient:
+            def __init__(self, config=None):
+                self.config = config or aw.WorkloadConfig()
+
+            def open_secret(self, envelope_wire=None):
+                return b"s3cret-value"
+
+        def stop(_seconds):
+            raise KeyboardInterrupt
+
+        monkeypatch.setattr(main, "WorkloadSecretClient", FakeClient)
+        monkeypatch.setattr(time, "sleep", stop)
+        assert main.main() == 0
+        out = capsys.readouterr().out
+        assert "s3cret-value" not in out, out
+    finally:
+        monkeypatch.undo()
+        importlib.reload(main)
 
 
 if __name__ == "__main__":

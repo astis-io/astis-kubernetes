@@ -1,9 +1,8 @@
 // Demo app: decrypt the PostgreSQL credentials from ASTIS at startup, then open a real
 // connection and read something basic — mirroring the Java/Spring Boot example.
 //
-// The plaintext exists only in this process's RAM. By default nothing derived from the
-// credentials is printed, only which envelopes were opened; printing the plaintext is an
-// opt-in for a local smoke test and fail-closed (see plaintextPrintAllowed).
+// The plaintext exists only in this process's RAM. Nothing derived from the credentials is
+// printed, only which envelopes were opened.
 package main
 
 import (
@@ -24,14 +23,6 @@ func env(k, def string) string {
 		return v
 	}
 	return def
-}
-
-// plaintextPrintAllowed is fail-closed: the secret is printed only when the operator
-// opts in AND declares a non-production environment. A deployed pod leaves ASTIS_ENV at
-// its default ("production"), so the secret can never reach the logs there.
-func plaintextPrintAllowed() bool {
-	e := env("ASTIS_ENV", "production")
-	return os.Getenv("ASTIS_DEMO_PRINT_SECRET") == "true" && e != "production" && e != "prod" && e != ""
 }
 
 // envelopeFormat is the prefix of a sealed value, e.g. "ASTIS:v2"; never any of the value.
@@ -58,9 +49,6 @@ func main() {
 	user := decrypt(client, env("ASTIS_DB_USER_ENVELOPE", "/etc/astis-sealed/db-user"))
 	pass := decrypt(client, env("ASTIS_DB_PASS_ENVELOPE", "/etc/astis-sealed/db-password"))
 	log.Printf("[astis] credentials opened in this pod's RAM — edge saw only HPKE-sealed blobs")
-	if plaintextPrintAllowed() {
-		fmt.Printf("  DB_USER=%s DB_PASSWORD=%s\n", user, pass)
-	}
 
 	// Connect with the ASTIS-decrypted credentials and read something basic.
 	db, err := sql.Open("postgres", dsn(env("DB_HOST", "db.example.com"), env("DB_PORT", "5432"),

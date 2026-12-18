@@ -49,6 +49,4 @@ docker build -t registry.example.com/workload-node:1.0 .
 docker push registry.example.com/workload-node:1.0   # approve the @sha256:... digest in the portal
 ```
 Then deploy with the shared manifests in [`../base/`](../base/) (swap the image and the SA).
-By default nothing derived from the secret is logged — only which envelopes were opened. To
-print the plaintext for a local smoke test only, set `ASTIS_ENV=local` +
-`ASTIS_DEMO_PRINT_SECRET=true`.
+Nothing derived from the secret is logged — only which envelopes were opened.

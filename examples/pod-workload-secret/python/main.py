@@ -13,7 +13,7 @@ The client declares NO identity: the gateway derives cluster from
 the API-key binding and namespace/serviceaccount/pod from the verified SA JWT.
 
 The secret only ever exists in this pod's RAM; the ASTIS edge sees HPKE-sealed
-blobs. By default this app NEVER prints the plaintext — `kubectl logs` are read by
+blobs. This app never prints the plaintext — `kubectl logs` are read by
 DevOps and shipped to Loki/ELK/CloudWatch/Datadog and backups, so printing the
 secret there would break the "plaintext only in pod RAM" guarantee. It logs only
 that the secret was opened, and from which file — nothing derived from it (no hash,
@@ -29,27 +29,9 @@ from astis_workload import WorkloadConfig, WorkloadSecretClient, WorkloadSecretE
 # client declares no identity — the binding lives on the API key.
 API_URL = os.environ.get("ASTIS_API_URL", "https://api.astis.io")
 
-# Printing the decrypted secret is OFF by default and fail-closed. It is honored
-# ONLY for a local smoke test: the opt-in flag is ignored unless ASTIS_ENV is
-# explicitly non-production. A real deployment never sets ASTIS_ENV=local, so the
-# flag is inert there even if someone sets it.
-ASTIS_ENV = os.environ.get("ASTIS_ENV", "production")
-PRINT_SECRET = os.environ.get("ASTIS_DEMO_PRINT_SECRET") == "true"
-
 
 def log(step: str, detail: str = "") -> None:
     print(f"[astis] {step:<32} {detail}", flush=True)
-
-
-def plaintext_print_allowed(astis_env: str, print_flag: bool) -> bool:
-    """Whether the decrypted secret may be printed to stdout.
-
-    Fail-closed: the plaintext is printed ONLY when the operator both opts in
-    (``print_flag``) AND declares a non-production environment. A deployed pod
-    leaves ``astis_env`` at its default ("production"), so the secret can never
-    reach ``kubectl logs`` there even if the flag is set.
-    """
-    return print_flag and astis_env.lower() not in ("production", "prod", "")
 
 
 def main() -> int:
@@ -68,17 +50,6 @@ def main() -> int:
     # Default: say that the secret was opened, WITHOUT logging anything derived from it.
     log("secret opened", f"DB_PASSWORD from {client.config.envelope_path}")
     log("edge saw", "only HPKE-sealed blobs — plaintext never left this pod")
-
-    if plaintext_print_allowed(ASTIS_ENV, PRINT_SECRET):
-        # LOCAL SMOKE TEST ONLY — never enable in a deployed pod.
-        print("\n" + "=" * 64, flush=True)
-        print(f"  DB_PASSWORD = {secret}", flush=True)
-        print("=" * 64 + "\n", flush=True)
-    elif PRINT_SECRET:
-        log(
-            "print flag ignored",
-            "ASTIS_DEMO_PRINT_SECRET refused unless ASTIS_ENV is non-production",
-        )
 
     # In a real app you would now open your database connection and discard the
     # plaintext. We keep the pod alive so the demo stays observable.
