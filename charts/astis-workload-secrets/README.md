@@ -9,8 +9,7 @@ in the cluster stays ciphertext. Same wiring as
 [`examples/pod-workload-secret`](../../examples/pod-workload-secret/), templated.
 
 The chart intentionally does **not** create the API key or the envelopes — those
-are created out-of-band (portal + `astis-cli` / an SDK seal helper) and
-referenced by name. Never put plaintext or a real API key into values files.
+are created out-of-band (portal + `astis-cli`) and referenced by name. Never put plaintext or a real API key into values files.
 
 ## Install
 
@@ -39,7 +38,8 @@ The Go SDK and `astis-exec` 0.4.0 from
 [astis-io/astis-sdk](https://github.com/astis-io/astis-sdk) read `ASTIS:v3` and `ASTIS:v2`
 and send the pod proof (a TokenRequest token bound to the pod), which an organization on
 ASTIS HYOK CVS checks. The Python, Node.js and Java clients read `ASTIS:v2` and send the
-projected token. The pod proof needs a Role that allows `create` on
+projected token. `astis-cli` writes `ASTIS:v3` by default; for the Python, Node.js and Java
+clients seal with `astis-cli encrypt --envelope-format v2`. The pod proof needs a Role that allows `create` on
 `serviceaccounts/token` for the pod's own service account; this chart does not create it
 yet ([example](https://github.com/astis-io/astis-sdk/blob/main/sdks/go/README.md#pod-proof-tokenrequest)).
 
@@ -61,5 +61,5 @@ See `values.yaml` for the full list.
 ```bash
 helm template my-app ./charts/astis-workload-secrets | kubectl apply --dry-run=client -f -
 kubectl get secret <sealed-secret> -o jsonpath='{.data.envelope}' | base64 -d
-# -> ASTIS:v2:… — ciphertext, not a usable secret
+# -> ASTIS:v3:… or ASTIS:v2:… — ciphertext, not a usable secret
 ```

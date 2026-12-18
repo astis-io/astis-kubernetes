@@ -57,12 +57,14 @@ cluster-read access gets ciphertext.
 - With legacy `ASTIS:v2` envelopes: an attested pod of one service opening another
   service's v2 envelope from the same organization and environment, while the key service
   still accepts that format. `ASTIS:v3` binds the envelope to cluster, namespace and
-  service account; the published sealing tool, `astis-cli` 0.6.1, writes v2.
+  service account; `astis-cli` 0.7.0 and later write v3 by default.
 
 ## Which envelope formats and clients do the examples use?
 
 The examples carry their own copy of the pod client so that each one is self-contained.
-These copies read `ASTIS:v2` and send the projected service-account token. For `ASTIS:v3`
+These copies read `ASTIS:v2` and send the projected service-account token. `astis-cli`
+writes `ASTIS:v3` by default, so seal secrets for the examples with
+`astis-cli encrypt --envelope-format v2`. For `ASTIS:v3`
 envelopes, or for an organization on ASTIS HYOK CVS, which checks the pod's own
 TokenRequest token, use the Go SDK or `astis-exec` 0.4.0 from
 [astis-io/astis-sdk](https://github.com/astis-io/astis-sdk); the pod then also needs RBAC

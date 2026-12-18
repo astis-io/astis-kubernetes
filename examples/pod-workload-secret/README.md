@@ -65,7 +65,7 @@ workload, and does not claim:
 - with legacy `ASTIS:v2` envelopes, an attested pod of one service opening another
   service's v2 envelope from the same organization and environment, while the key
   service still accepts that format (`ASTIS:v3` binds the envelope to cluster, namespace
-  and service account; the published sealing tool, `astis-cli` 0.6.1, writes v2).
+  and service account; `astis-cli` 0.7.0 and later write v3 by default).
 
 Mitigate with distroless images, restricted `exec` and ephemeral-container RBAC, admission
 policy and image signing; for node-level threats, confidential-computing nodes.
@@ -123,8 +123,13 @@ See [`base/`](./base/) for the exact manifests.
 - Scope: `workload:session.init` + `workload:cvs.unwrap`. Environment: `live`.
 
 ### 2. Seal the secret (encrypt side, SecOps)
-The sealed envelope is produced with your **org public key**, bound to the workload,
-using astis-cli / the SDK. This example covers the **decrypt** (pod) side.
+The sealed envelope is produced with your **org public key**, bound to the workload, by
+`astis-cli`. All four examples read `ASTIS:v2`, and `astis-cli` writes `ASTIS:v3` by default,
+so seal with `--envelope-format v2` (`--yes` because the command runs in a pipeline):
+```bash
+vault kv get -field=pwd secret/hr-portal | astis-cli encrypt --yes --envelope-format v2 --secret-id db-password > db-password.sealed
+```
+This example covers the **decrypt** (pod) side.
 
 ### 3. Build the image and deploy
 ```bash

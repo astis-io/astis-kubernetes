@@ -6,7 +6,7 @@
 # lives on the API key).
 #
 # It does NOT create the API key or the sealed envelopes — create those
-# out-of-band (portal + astis-cli / SDK seal helper) and reference them here.
+# out-of-band (portal + astis-cli) and reference them here.
 # Never put plaintext or a real API key into values files.
 
 nameOverride: ""
@@ -47,8 +47,10 @@ astis:
   audience: astis.io
   tokenExpirationSeconds: 3600
   # Sealed envelopes to mount under /etc/astis-sealed/<fileName>. Each entry
-  # references an existing Secret whose value is the ASTIS:v2:… wire string —
-  # ciphertext, safe to store in the cluster.
+  # references an existing Secret whose value is an ASTIS:v3:… or ASTIS:v2:… wire
+  # string — ciphertext, safe to store in the cluster. astis-cli writes ASTIS:v3 by
+  # default (Go SDK, astis-exec 0.4.0 or later); seal with --envelope-format v2 for
+  # the Python, Node.js and Java clients.
   sealedSecrets: []
   #  - secretName: astis-sealed-db-password
   #    key: envelope

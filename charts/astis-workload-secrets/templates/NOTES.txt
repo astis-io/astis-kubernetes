@@ -9,13 +9,15 @@ Before the pod can unseal anything, make sure (one-time, out-of-band):
 {{- if not .Values.astis.sealedSecrets }}
 
   NOTE: astis.sealedSecrets is empty — no envelopes are mounted yet. Seal one:
-    vault kv get -field=pwd secret/db | astis-cli --secret-id db-password
-  then create the Secret and add it to astis.sealedSecrets.
+    vault kv get -field=pwd secret/db | astis-cli encrypt --yes --secret-id db-password > db-password.sealed
+  That writes ASTIS:v3, which the Go SDK and astis-exec 0.4.0 or later read; for the
+  Python, Node.js and Java clients add --envelope-format v2. Then create the Secret and
+  add it to astis.sealedSecrets.
 {{- end }}
 
-Verify the boundary yourself:
+Verify the boundary yourself:{{ $sealed := first (default (list (dict "secretName" "your-sealed-secret")) .Values.astis.sealedSecrets) }}
 
-  kubectl -n {{ include "astis-workload-secrets.namespace" . }} get secret {{ (first (default (list (dict "secretName" "your-sealed-secret")) .Values.astis.sealedSecrets)).secretName }} -o jsonpath='{.data}' | base64 -d
-  # -> ASTIS:v2:… ciphertext, not a usable secret
+  kubectl -n {{ include "astis-workload-secrets.namespace" . }} get secret {{ $sealed.secretName }} -o jsonpath='{.data.{{ $sealed.key | default "envelope" }}}' | base64 -d
+  # -> ASTIS:v3:… or ASTIS:v2:… ciphertext, not a usable secret
 
 Docs: https://astis.io/workload-secrets/quickstart · Clients: https://github.com/astis-io/astis-sdk
