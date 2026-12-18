@@ -36,8 +36,8 @@ request a token for its own service account.
 
 The Go, Node.js and Java examples connect to a demo database without verifying its TLS
 certificate (Go `DB_SSLMODE=disable` by default, Node.js `rejectUnauthorized: false`, Java
-`sslmode=prefer`), so a machine on the network path could pose as the database and receive the
-password. For a real database, verify the server: Go `DB_SSLMODE=verify-full` with the
+`sslmode=prefer`), so the database server is not authenticated: a machine on the network
+path could pose as it. For a real database, verify the server: Go `DB_SSLMODE=verify-full` with the
 server's CA trusted in the image, Java `DB_URL=jdbc:postgresql://<host>:5432/<db>?sslmode=verify-full&sslrootcert=<CA file>`,
 Node.js `ssl: { ca: <CA certificate>, rejectUnauthorized: true }` in `main.js`.
 
