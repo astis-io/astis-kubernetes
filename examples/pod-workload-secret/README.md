@@ -34,6 +34,13 @@ request a token for its own service account.
 | Go | Cloudflare CIRCL HPKE | Self-contained client; decrypts DB creds, connects to Postgres, `select version()`. | [`go/`](./go/) |
 | Node.js | inline RFC 9180 (Node `crypto`) | Self-contained client; decrypts DB creds, connects to Postgres, `select version()`. | [`nodejs/`](./nodejs/) |
 
+The Go, Node.js and Java examples connect to a demo database without verifying its TLS
+certificate (Go `DB_SSLMODE=disable` by default, Node.js `rejectUnauthorized: false`, Java
+`sslmode=prefer`), so a machine on the network path could pose as the database and receive the
+password. For a real database, verify the server: Go `DB_SSLMODE=verify-full` with the
+server's CA trusted in the image, Java `DB_URL=jdbc:postgresql://<host>:5432/<db>?sslmode=verify-full&sslrootcert=<CA file>`,
+Node.js `ssl: { ca: <CA certificate>, rejectUnauthorized: true }` in `main.js`.
+
 All four implement the **same `ASTIS:v2` wire contract** and are cross-checked by a
 known-answer test: the Python reference seals `kat-fixture.json`, and every language opens
 it — so any language decrypts what any other (and CVS) sealed. The Kubernetes wiring in
