@@ -41,7 +41,7 @@ ASTIS HYOK CVS checks. The Python, Node.js and Java clients read `ASTIS:v2` and 
 projected token. `astis-cli` writes `ASTIS:v3` by default; for the Python, Node.js and Java
 clients seal with `astis-cli encrypt --envelope-format v2`. The pod proof needs a Role that allows `create` on
 `serviceaccounts/token` for the pod's own service account; this chart does not create it
-yet ([example](https://github.com/astis-io/astis-sdk/blob/main/sdks/go/README.md#pod-proof-tokenrequest)).
+([example](https://github.com/astis-io/astis-sdk/blob/main/sdks/go/README.md#pod-proof-tokenrequest)).
 
 ## Key values
 

@@ -9,8 +9,7 @@ model. This page is the Java specifics.
 ## The integration is one dependency
 
 All the ASTIS logic lives in **`astis-spring-boot-starter`** (from the
-`astis-sdk` repo — see [Build](#build) for installing it until it lands on Maven
-Central). This app just adds it and declares which property comes from
+`astis-sdk` repo; it is not on Maven Central, so install it as in [Build](#build)). This app just adds it and declares which property comes from
 which sealed envelope — it ships none of its own crypto or `EnvironmentPostProcessor`
 code:
 
@@ -72,8 +71,8 @@ config server holds the key).
 
 ## Build
 
-The starter and its Java SDK are consumed as normal Maven artifacts. Until they are
-published to a shared registry, install them once from the `astis-sdk` repo:
+The starter and its Java SDK are consumed as normal Maven artifacts. They are not on Maven
+Central; install them once from the `astis-sdk` repo:
 
 ```bash
 # in astis-sdk/

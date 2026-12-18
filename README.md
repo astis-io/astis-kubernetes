@@ -70,7 +70,7 @@ TokenRequest token, use the Go SDK or `astis-exec` 0.4.0 from
 [astis-io/astis-sdk](https://github.com/astis-io/astis-sdk); the pod then also needs RBAC
 to request a token for its own service account
 ([details](https://github.com/astis-io/astis-sdk/blob/main/sdks/go/README.md#pod-proof-tokenrequest)).
-The Helm chart does not create that Role yet.
+The Helm chart does not create that Role.
 
 ## Examples
 
